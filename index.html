@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+    <title>禾一食 - 点餐收银系统</title>
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E7%A6%BE%E4%B8%80%E9%A3%9F%22%2C%22short_name%22%3A%22%E7%A6%BE%E4%B8%80%E9%A3%9F%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23FFF0F3%22%2C%22theme_color%22%3A%22%23FFB5C2%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAA7NJREFUWEfFV0FywjAM1K%2F0RjxBHkP%2F0jf0HXxC%2BQM9kCdQaOmMTe%2FQYgOmFJJi%2B0F5bLMuyQqj2N3fX%2F%2BcjQv%2FwsgvL%2FLPDwKIVd%2BduL2OPtBKBn51dX9h%2Bfp1HU1k%2Fjp3POekP4oOXlSca%2Bl9QE27WXfCcCIAHe70N1FKD4LE1gIViE%2FK7aANsDHQdEMoHcHT5%2BcXJYl9A2%2Fk7rNaQZBDCv%2B%2FIePB30%2Fe8gTdW0FtAkuh%2BM6ebWjCNc8JbCApthVYhfG2CQ9sILFk4GkMlPDqOqLVQAHmUMBZg8jRBQThSGSKf7NSqLhE9%2BcD8qSEojM3rsFasvqq0rqHi20l9AZpsLnScpBQJf5kp0p%2B7gtUpoZJ7rQRJVqA8m3NcApz5x2nKV1KJkD%2Fx%2FK0f1BEJv%2FATGR%2FCgAwLAAAAASUVORK5CYII%3D%22%2C%22sizes%22%3A%2232x32%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+    <style>
+        :root {
+            --pink: #FFB5C2; --pink-light: #FFD1DC; --pink-lighter: #FFF0F3;
+            --mint: #B5EAD7; --lavender: #C7CEEA; --yellow: #FFF1B0;
+            --peach: #FFDAC1; --blue: #B5D8EB; --white: #FFFFFF;
+            --text: #5D4E4E; --text-light: #8B7B7B;
+            --shadow: 0 4px 15px rgba(255,181,194,0.3);
+            --radius: 20px; --radius-sm: 12px;
+            --font: 'PingFang SC','Hiragino Sans GB','Noto Sans SC','STHeiti',sans-serif;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: var(--font); background: var(--pink-lighter); color: var(--text);
+            min-height: 100vh; padding-bottom: 100px;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(255,181,194,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 85% 60%, rgba(181,234,215,0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(255,218,193,0.12) 0%, transparent 50%);
+            background-attachment: fixed;
+        }
+        .app-container { max-width: 900px; margin:0 auto; padding:15px; }
+        .header {
+            background: var(--white); border-radius: var(--radius); padding:18px 20px;
+            margin-bottom:15px; box-shadow: var(--shadow); text-align:center;
+            border:3px dashed var(--pink-light);
+        }
+        .header h1 { font-size:26px; color:#E8788A; font-weight:700; text-shadow:2px 2px 0 rgba(255,181,194,0.3); }
+        .stats-bar { display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap; }
+        .stat-card {
+            flex:1; min-width:80px; background:var(--white); border-radius:var(--radius-sm);
+            padding:12px; text-align:center; box-shadow:var(--shadow); border:2px solid var(--pink-light);
+        }
+        .stat-card .stat-val { font-size:20px; font-weight:700; color:#E8788A; }
+        .content-area {
+            background: var(--white); border-radius: var(--radius); padding:18px;
+            box-shadow: var(--shadow); min-height:350px; border:2px solid var(--pink-light);
+        }
+        .section-title { font-size:18px; font-weight:700; color:#E8788A; margin-bottom:15px; }
+        .btn {
+            display:inline-flex; align-items:center; gap:6px; padding:10px 18px;
+            border-radius:25px; border:none; font-size:14px; font-weight:600; cursor:pointer;
+            box-shadow:0 3px 10px rgba(0,0,0,0.1); transition: 0.2s;
+        }
+        .btn:active { transform:scale(0.95); }
+        .btn-sm { padding:6px 12px; font-size:12px; border-radius:18px; }
+        .btn-xs { padding:3px 8px; font-size:10px; border-radius:12px; }
+        .btn-pink { background:#FFB5C2; color:white; }
+        .btn-mint { background:#B5EAD7; color:#4A7C6B; }
+        .btn-lavender { background:#C7CEEA; color:#5B5F8A; }
+        .btn-outline { background:white; border:2px solid #FFB5C2; color:#E8788A; }
+        .btn-danger { background:#FF6B6B; color:white; }
+        .btn-blue { background:#B5D8EB; color:#2F5770; }
+        .modal-overlay {
+            position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5);
+            z-index:100; display:flex; align-items:center; justify-content:center;
+        }
+        .modal {
+            background:white; border-radius:20px; padding:20px; width:90%; max-width:500px;
+            max-height:80vh; overflow-y:auto; border:3px solid var(--pink-light);
+        }
+        .bottom-nav {
+            position:fixed; bottom:0; left:0; right:0; background:white; display:flex;
+            justify-content:space-around; padding:8px 5px 20px; border-top:3px solid var(--pink-light);
+            border-radius:20px 20px 0 0; z-index:50; flex-wrap: wrap;
+        }
+        .nav-item {
+            display:flex; flex-direction:column; align-items:center; font-size:11px;
+            color:#B0A0A0; padding:6px 10px; border-radius:15px; cursor:pointer;
+        }
+        .nav-item.active { color:#E8788A; background:#FFF0F3; }
+        .nav-item .nav-icon { font-size:26px; }
+        .table-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+        .table-card {
+            background:linear-gradient(135deg,#FFF5F7,#FFE8EC); border-radius:var(--radius);
+            padding:15px; text-align:center; cursor:pointer; border:3px solid var(--pink-light);
+            transition:0.2s; position:relative;
+        }
+        .table-card:active { transform:scale(0.95); background:linear-gradient(135deg,#FFE8EC,#FFD1DC); }
+        .table-card .table-emoji { font-size:32px; }
+        .table-card .table-num { font-size:20px; font-weight:700; color:#E8788A; }
+        .table-card.has-order { border-color:#FF8FA3; background:linear-gradient(135deg,#FFF0F3,#FFD1DC); }
+        .menu-item {
+            display:flex; align-items:center; gap:10px; background:#FFFBFB; padding:10px;
+            border-radius:12px; border:2px solid #FFE8EC; margin-bottom:6px; cursor:pointer;
+        }
+        .menu-item:active { background:#FFF0F3; }
+        .qty-btn {
+            width:28px; height:28px; border-radius:50%; border:2px solid #FFB5C2;
+            background:white; font-weight:700; color:#E8788A; display:inline-flex;
+            align-items:center; justify-content:center; cursor:pointer;
+        }
+        .cart-area { background:#FFFBFB; border-radius:12px; padding:12px; margin-top:10px; border:2px dashed var(--pink-light); }
+        .toast {
+            position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#5D4E4E;
+            color:#fff; padding:10px 24px; border-radius:25px; z-index:200; display:none;
+        }
+        input, select { padding:8px 12px; border-radius:15px; border:2px solid #FFE8EC; font-family:var(--font); }
+        .form-row { display:flex; align-items:center; margin-bottom:10px; gap:10px; }
+        .form-row label { width:80px; font-weight:600; text-align:right; flex-shrink:0; }
+        .form-row input, .form-row select { flex:1; }
+        .qr-img { width:80px; height:80px; object-fit:contain; border:2px solid #eee; border-radius:10px; cursor:pointer; margin:4px; }
+        .category-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:15px; }
+        .cat-tab {
+            padding:8px 16px; border-radius:20px; border:2px solid var(--pink-light);
+            background:#fff; cursor:pointer; font-size:13px; font-weight:600; color:#E8788A;
+            transition:all 0.2s; font-family:var(--font);
+        }
+        .cat-tab.active { background:#FFB5C2; color:#fff; border-color:#FFB5C2; }
+        .search-box {
+            width:100%; padding:12px 16px; border-radius:25px; border:2px solid var(--pink-light);
+            font-size:15px; font-family:var(--font); background:#FFFBFB; outline:none;
+            transition:all 0.3s; margin-bottom:12px;
+        }
+        .search-box:focus { border-color:#E8788A; box-shadow:0 0 0 4px rgba(255,181,194,0.2); }
+    </style>
+</head>
+<body>
+<div class="app-container" id="appContainer">
+    <div class="header">
+        <h1>🍽️ 禾一食</h1>
+        <div style="font-size:12px;color:#8B7B7B;">📍 沈阳市皇姑区郡源悦城北门禾一食</div>
+    </div>
+    <div class="stats-bar" id="statsBar">
+        <div class="stat-card"><div>💰</div><div class="stat-val" id="statDayProfit">¥0</div><div>今日利润</div></div>
+        <div class="stat-card"><div>📅</div><div class="stat-val" id="statMonthProfit">¥0</div><div>本月利润</div></div>
+        <div class="stat-card"><div>🏦</div><div class="stat-val" id="statTotalProfit">¥0</div><div>总利润</div></div>
+    </div>
+    <div class="content-area" id="contentArea"></div>
+</div>
+<div class="bottom-nav" id="bottomNav">
+    <div class="nav-item active" data-page="tables"><span class="nav-icon">🪑</span>堂食桌号</div>
+    <div class="nav-item" data-page="takeout"><span class="nav-icon">🛵</span>外卖</div>
+    <div class="nav-item" data-page="stats"><span class="nav-icon">📊</span>统计</div>
+    <div class="nav-item" data-page="settings"><span class="nav-icon">⚙️</span>设置</div>
+</div>
+<div id="modalOverlay" class="modal-overlay" style="display:none;"></div>
+<div id="toast" class="toast"></div>
+
+<script>
+// ===================== 禾一食 完整收银系统 =====================
+(function() {
+    const STORAGE_KEY = 'hyishi_pwa_v1';
+    let appData = {
+        menu: [], orders: [],
+        utilitySettings: { waterStart:0, elecStart:0, waterPrice:5, elecPrice:1.2 },
+        utilityRecords: [],
+        settings: { storeName:'禾一食', storeAddress:'沈阳市皇姑区郡源悦城北门禾一食', wechatQR:'', alipayQR:'' },
+        activeTableOrders: {}
+    };
+
+    function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+    function loadData() {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if(raw) {
+            try {
+                let parsed = JSON.parse(raw);
+                appData = { ...appData, ...parsed };
+                if(!appData.activeTableOrders) appData.activeTableOrders = {};
+                if(!appData.utilityRecords) appData.utilityRecords = [];
+            } catch(e){}
+        }
+        appData.menu.forEach(m => { if(m.cost === undefined) m.cost = 0; });
+        if(!appData.menu.length) {
+            appData.menu = [
+                { id:'m1', name:'红烧牛肉面', category:'热食', price:28, cost:10, emoji:'🍜', soldToday:0, soldMonth:0, dayDate:'', monthKey:'' },
+                { id:'m2', name:'酸辣粉', category:'热食', price:18, cost:6, emoji:'🌶️', soldToday:0, soldMonth:0, dayDate:'', monthKey:'' },
+                { id:'m3', name:'凉拌黄瓜', category:'凉菜', price:12, cost:3, emoji:'🥒', soldToday:0, soldMonth:0, dayDate:'', monthKey:'' },
+                { id:'m4', name:'珍珠奶茶', category:'饮品', price:16, cost:4, emoji:'🧋', soldToday:0, soldMonth:0, dayDate:'', monthKey:'' },
+                { id:'m5', name:'蛋炒饭', category:'主食', price:15, cost:4, emoji:'🍚', soldToday:0, soldMonth:0, dayDate:'', monthKey:'' }
+            ];
+        }
+        let today = new Date().toISOString().split('T')[0];
+        let monthKey = today.substring(0,7);
+        appData.menu.forEach(m => {
+            if(m.dayDate !== today) { m.soldToday = 0; m.dayDate = today; }
+            if(m.monthKey !== monthKey) { m.soldMonth = 0; m.monthKey = monthKey; }
+        });
+        saveData();
+    }
+
+    function generateId() { return 'id_'+Date.now()+'_'+Math.random().toString(36).substr(2,6); }
+    function showToast(msg) {
+        let t = document.getElementById('toast');
+        t.textContent = msg; t.style.display = 'block';
+        clearTimeout(t._t); t._t = setTimeout(() => t.style.display = 'none', 2000);
+    }
+    function updateStats() {
+        let today = new Date().toISOString().split('T')[0];
+        let monthKey = today.substring(0,7);
+        let dayProfit=0, monthProfit=0, totalProfit=0;
+        appData.orders.forEach(o => {
+            if(o.date === today) dayProfit += (o.profit||0);
+            if(o.date && o.date.substring(0,7) === monthKey) monthProfit += (o.profit||0);
+            totalProfit += (o.profit||0);
+        });
+        document.getElementById('statDayProfit').textContent = '¥'+dayProfit.toFixed(2);
+        document.getElementById('statMonthProfit').textContent = '¥'+monthProfit.toFixed(2);
+        document.getElementById('statTotalProfit').textContent = '¥'+totalProfit.toFixed(2);
+    }
+
+    let currentPage = 'tables', currentTableId = null, currentCart = [], currentTakeoutCart = [];
+    let currentCat = 'all', tkCurrentCat = 'all';
+
+    function renderContent() {
+        let area = document.getElementById('contentArea');
+        switch(currentPage) {
+            case 'tables': currentTableId ? renderTableOrdering(currentTableId) : renderTableSelection(); break;
+            case 'takeout': renderTakeout(); break;
+            case 'stats': renderStats(); break;
+            case 'settings': renderSettings(); break;
+        }
+        updateStats();
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === currentPage));
+    }
+
+    function renderTableSelection() {
+        currentTableId = null;
+        let html = '<div class="section-title">🪑 请选择桌号</div><div class="table-grid">';
+        let emojis = ['🍵','🌸','🍜','🥟','🍚','🧋','🍰','🍱','🍙'];
+        for(let i=1; i<=9; i++) {
+            let hasOrder = appData.activeTableOrders[i]?.items?.length > 0;
+            html += `<div class="table-card ${hasOrder?'has-order':''}" onclick="window._selectTable(${i})">
+                <div class="table-emoji">${emojis[i-1]}</div>
+                <div class="table-num">桌号 ${i}</div>
+                ${hasOrder?'<div style="font-size:11px;">有订单</div>':'<div style="font-size:11px;color:#aaa;">空闲</div>'}
+            </div>`;
+        }
+        html += '</div>';
+        document.getElementById('contentArea').innerHTML = html;
+    }
+    window._selectTable = function(tableId) {
+        currentTableId = tableId;
+        if(!appData.activeTableOrders[tableId]) appData.activeTableOrders[tableId] = { items: [] };
+        currentCart = [...appData.activeTableOrders[tableId].items];
+        currentCat = 'all';
+        renderContent();
+    };
+
+    function renderTableOrdering(tableId) {
+        let cart = appData.activeTableOrders[tableId]?.items || [];
+        currentCart = [...cart];
+        let categories = [...new Set(appData.menu.map(m=>m.category))];
+        let html = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+            <button class="btn btn-sm btn-outline" onclick="window._backToTables()">← 返回</button>
+            <span style="font-weight:700;color:#E8788A;">桌号 ${tableId}</span>
+            <button class="btn btn-sm btn-danger" style="margin-left:auto;" onclick="window._clearTable(${tableId})">清空</button>
+        </div>
+        <input class="search-box" id="menuSearch" placeholder="🔍 搜索菜品..." oninput="window._filterMenu()">
+        <div class="category-tabs" id="catTabs">
+            <span class="cat-tab ${currentCat==='all'?'active':''}" data-cat="all" onclick="window._setCat('all')">全部</span>`;
+        categories.forEach(c => {
+            html += `<span class="cat-tab ${currentCat===c?'active':''}" data-cat="${c}" onclick="window._setCat('${c}')">${getCatEmoji(c)} ${c}</span>`;
+        });
+        html += '</div><div class="menu-list" id="menuList">';
+        appData.menu.forEach(m => {
+            let inCart = cart.find(ci => ci.menuId === m.id);
+            let qty = inCart ? inCart.qty : 0;
+            html += `<div class="menu-item" data-cat="${m.category}" data-search="${m.name}">
+                <span style="font-size:24px;">${m.emoji||'🍽️'}</span>
+                <div style="flex:1;"><b>${m.name}</b><br><small>${m.category} | ¥${m.price}</small></div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="qty-btn" onclick="window._changeQty('${m.id}',-1,${tableId})">−</span>
+                    <span id="qty_${m.id}" style="min-width:20px;text-align:center;">${qty}</span>
+                    <span class="qty-btn" onclick="window._changeQty('${m.id}',1,${tableId})">+</span>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        let subtotal = cart.reduce((s,i) => s + i.price * i.qty, 0);
+        html += `<div class="cart-area"><div class="section-title">🛒 当前订单</div>`;
+        cart.forEach((ci,idx) => {
+            html += `<div style="display:flex;justify-content:space-between;padding:4px 0;">
+                <span>${ci.emoji||''} ${ci.name} x${ci.qty}</span>
+                <span>¥${(ci.price*ci.qty).toFixed(2)} <button class="btn btn-xs btn-danger" onclick="window._removeCartItem(${tableId},${idx})">✕</button></span>
+            </div>`;
+        });
+        html += `<div style="text-align:right;font-weight:700;margin-top:8px;">合计: ¥${subtotal.toFixed(2)}</div>`;
+        if(cart.length) html += `<button class="btn btn-pink" style="width:100%;margin-top:8px;" onclick="window._checkoutTable(${tableId})">💳 结账</button>`;
+        html += '</div>';
+        document.getElementById('contentArea').innerHTML = html;
+        window._filterMenu();
+    }
+    window._backToTables = function() { currentTableId=null; currentCart=[]; renderContent(); };
+    window._clearTable = function(tid) {
+        if(confirm('清空桌号'+tid+'?')) { appData.activeTableOrders[tid]={items:[]}; currentCart=[]; saveData(); renderContent(); }
+    };
+    window._changeQty = function(menuId, delta, tableId) {
+        let menu = appData.menu.find(m => m.id === menuId);
+        if(!menu) return;
+        let cart = appData.activeTableOrders[tableId]?.items || [];
+        let ci = cart.find(i => i.menuId === menuId);
+        if(!ci && delta>0) { ci = { menuId, name:menu.name, price:menu.price, emoji:menu.emoji, qty:0 }; cart.push(ci); }
+        if(ci) { ci.qty += delta; if(ci.qty <= 0) cart = cart.filter(i => i.menuId !== menuId); }
+        appData.activeTableOrders[tableId].items = cart; currentCart = [...cart]; saveData(); renderContent();
+    };
+    window._removeCartItem = function(tid, idx) {
+        let cart = appData.activeTableOrders[tid]?.items || [];
+        cart.splice(idx,1); appData.activeTableOrders[tid].items = cart; currentCart = [...cart]; saveData(); renderContent();
+    };
+    window._setCat = function(cat) {
+        currentCat = cat;
+        document.querySelectorAll('#catTabs .cat-tab').forEach(t => t.classList.toggle('active', t.dataset.cat === cat));
+        window._filterMenu();
+    };
+    window._filterMenu = function() {
+        let q = (document.getElementById('menuSearch')?.value || '').toLowerCase();
+        document.querySelectorAll('#menuList .menu-item').forEach(el => {
+            let cat = el.dataset.cat, search = el.dataset.search || '';
+            el.style.display = (currentCat === 'all' || cat === currentCat) && (!q || search.toLowerCase().includes(q)) ? 'flex' : 'none';
+        });
+    };
+    function getCatEmoji(cat) { let m={'热食':'🔥','凉菜':'❄️','饮品':'🥤','主食':'🍚','小吃':'🍟','甜品':'🍰'}; return m[cat]||'📋'; }
+
+    window._checkoutTable = function(tableId) {
+        let cart = appData.activeTableOrders[tableId]?.items || [];
+        if(!cart.length) return showToast('订单为空');
+        let subtotal = cart.reduce((s,i) => s + i.price * i.qty, 0);
+        let costTotal = cart.reduce((s, ci) => {
+            let menu = appData.menu.find(m => m.id === ci.menuId);
+            return s + (menu ? (menu.cost || 0) : 0) * ci.qty;
+        }, 0);
+        showCheckoutModal('dinein', tableId, cart, subtotal, costTotal, 0, 0);
+    };
+
+    function showCheckoutModal(type, tableId, cart, subtotal, costTotal, platformFee, coupon) {
+        let html = `<div class="modal" style="max-width:450px;">
+            <span onclick="window._closeModal()" style="float:right;cursor:pointer;font-size:20px;">✕</span>
+            <h3>💳 结账 - ${type==='dinein'?'桌号'+tableId:'外卖'}</h3>
+            <div style="background:#fffef5;padding:10px;border-radius:8px;margin:10px 0;">
+                ${cart.map(i=>`<div style="display:flex;justify-content:space-between;"><span>${i.emoji||''} ${i.name} x${i.qty}</span><span>¥${(i.price*i.qty).toFixed(2)}</span></div>`).join('')}
+                <hr><div>小计: ¥<span id="ckSubtotal">${subtotal.toFixed(2)}</span></div>
+                ${type==='takeout'?`<div>平台抽佣: ¥<span id="ckPf">${platformFee.toFixed(2)}</span></div><div>优惠券: ¥<span id="ckCoupon">${coupon.toFixed(2)}</span></div>`:''}
+                <div>抹零: -¥<span id="ckRounding">0.00</span></div>
+                <div style="font-weight:700;">实收: ¥<span id="ckFinal">${subtotal.toFixed(2)}</span></div>
+                <div style="font-size:11px;">成本: ¥${costTotal.toFixed(2)} | 利润: ¥<span id="ckProfit">${(subtotal-costTotal).toFixed(2)}</span></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;margin:8px 0;">
+                <span>抹零金额：</span><input type="number" id="roundingInput" value="0" step="0.01" oninput="updateTotal()" style="width:80px;">
+            </div>`;
+        if(type==='takeout') {
+            html += `<div class="form-row"><label>平台抽佣</label><input type="number" id="pfFee" value="${platformFee}" step="0.01" oninput="updateTotal()"></div>
+                     <div class="form-row"><label>优惠券</label><input type="number" id="couponVal" value="${coupon}" step="0.01" oninput="updateTotal()"></div>`;
+        }
+        html += `<div style="margin:8px 0;font-weight:600;">选择收款方式：</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+                ${appData.settings.wechatQR ? `<img src="${appData.settings.wechatQR}" class="qr-img" onclick="window._showQRFull('wechat')">` : '<span style="color:#ccc;">微信码未上传</span>'}
+                ${appData.settings.alipayQR ? `<img src="${appData.settings.alipayQR}" class="qr-img" onclick="window._showQRFull('alipay')">` : '<span style="color:#ccc;">支付宝码未上传</span>'}
+            </div>
+            <button class="btn btn-pink" style="width:100%;" onclick="window._confirmCheckout('${type}',${tableId||0})">✅ 确认收款并打印</button>
+            <button class="btn btn-outline" style="width:100%;margin-top:6px;" onclick="window._printOnly()">🖨️ 仅打印</button>
+        </div>`;
+        document.getElementById('modalOverlay').innerHTML = html;
+        document.getElementById('modalOverlay').style.display = 'flex';
+        window._checkoutData = { type, tableId, cart, subtotal, costTotal, platformFee, coupon };
+        window.updateTotal = function() {
+            let d = window._checkoutData;
+            let rounding = parseFloat(document.getElementById('roundingInput')?.value||0);
+            let pf = parseFloat(document.getElementById('pfFee')?.value||0);
+            let cp = parseFloat(document.getElementById('couponVal')?.value||0);
+            if(d.type==='dinein') { pf=0; cp=0; }
+            let final = Math.max(0, d.subtotal - rounding - pf - cp);
+            let profit = final - d.costTotal;
+            document.getElementById('ckRounding').textContent = rounding.toFixed(2);
+            document.getElementById('ckFinal').textContent = final.toFixed(2);
+            document.getElementById('ckProfit').textContent = profit.toFixed(2);
+            if(d.type==='takeout') {
+                document.getElementById('ckPf').textContent = pf.toFixed(2);
+                document.getElementById('ckCoupon').textContent = cp.toFixed(2);
+            }
+            d.rounding = rounding; d.platformFee = pf; d.coupon = cp; d.final = final; d.profit = profit;
+        };
+    }
+    window._closeModal = function() { document.getElementById('modalOverlay').style.display = 'none'; };
+    window._confirmCheckout = function(type, tableId) {
+        let d = window._checkoutData;
+        window.updateTotal();
+        let order = {
+            id: generateId(), type, tableId: type==='dinein'?tableId:null,
+            items: d.cart, subtotal: d.subtotal, rounding: d.rounding, total: d.final,
+            platformFee: d.platformFee, coupon: d.coupon, profit: d.profit,
+            date: new Date().toISOString().split('T')[0],
+            time: new Date().toTimeString().split(' ')[0].substring(0,8)
+        };
+        appData.orders.push(order);
+        let today = new Date().toISOString().split('T')[0];
+        let monthKey = today.substring(0,7);
+        d.cart.forEach(ci => {
+            let menu = appData.menu.find(m => m.id === ci.menuId);
+            if(menu) {
+                menu.soldToday = (menu.soldToday||0) + ci.qty;
+                menu.soldMonth = (menu.soldMonth||0) + ci.qty;
+                menu.dayDate = today; menu.monthKey = monthKey;
+            }
+        });
+        if(type==='dinein' && tableId) appData.activeTableOrders[tableId] = { items: [] };
+        currentCart = []; currentTableId = null; currentTakeoutCart = [];
+        saveData(); document.getElementById('modalOverlay').style.display = 'none';
+        renderContent(); showToast('✅ 收款成功！利润¥'+d.profit.toFixed(2));
+    };
+    window._printOnly = function() { showToast('🖨️ 打印功能（可连接蓝牙打印机）'); };
+    window._showQRFull = function(type) {
+        let src = type==='wechat' ? appData.settings.wechatQR : appData.settings.alipayQR;
+        if(!src) return;
+        let html = `<div class="modal" style="text-align:center;"><span onclick="window._closeModal()" style="float:right;">✕</span><h3>${type==='wechat'?'💚微信':'💙支付宝'}收款码</h3><img src="${src}" style="max-width:100%;max-height:60vh;border-radius:15px;"></div>`;
+        document.getElementById('modalOverlay').innerHTML = html;
+        document.getElementById('modalOverlay').style.display = 'flex';
+    };
+
+    // ========== 外卖（含平台佣金百分比自动计算） ==========
+    function renderTakeout() {
+        currentTakeoutCart = currentTakeoutCart || [];
+        let cart = currentTakeoutCart;
+        let categories = [...new Set(appData.menu.map(m=>m.category))];
+        let html = '<div class="section-title">🛵 外卖订单</div>';
+        html += `<input class="search-box" id="tkSearch" placeholder="🔍 搜索菜品..." oninput="window._filterTkMenu()">
+            <div class="category-tabs" id="tkCatTabs">
+                <span class="cat-tab ${tkCurrentCat==='all'?'active':''}" data-cat="all" onclick="window._setTkCat('all')">全部</span>`;
+        categories.forEach(c => {
+            html += `<span class="cat-tab ${tkCurrentCat===c?'active':''}" data-cat="${c}" onclick="window._setTkCat('${c}')">${getCatEmoji(c)} ${c}</span>`;
+        });
+        html += '</div><div class="menu-list" id="tkMenuList">';
+        appData.menu.forEach(m => {
+            let inCart = cart.find(ci => ci.menuId === m.id);
+            html += `<div class="menu-item" data-cat="${m.category}" data-search="${m.name}">
+                <span style="font-size:24px;">${m.emoji||'🍽️'}</span>
+                <div style="flex:1;"><b>${m.name}</b><br><small>${m.category} | ¥${m.price}</small></div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="qty-btn" onclick="window._tkChangeQty('${m.id}',-1)">−</span>
+                    <span id="tkqty_${m.id}" style="min-width:20px;text-align:center;">${inCart?inCart.qty:0}</span>
+                    <span class="qty-btn" onclick="window._tkChangeQty('${m.id}',1)">+</span>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        let subtotal = cart.reduce((s,i)=>s+i.price*i.qty,0);
+        let defaultRate = window._tkCommissionRate || 20;
+        let estimatedFee = subtotal * defaultRate / 100;
+        html += `<div class="cart-area">
+            <div style="text-align:right;font-weight:700;">合计: ¥${subtotal.toFixed(2)}</div>
+            <div class="form-row" style="margin-top:8px;">
+                <label>外卖平台</label>
+                <select id="tkPlatform" onchange="window._updateCommission()">
+                    <option value="美团" data-rate="23">美团 (23%)</option>
+                    <option value="饿了么" data-rate="20" selected>饿了么 (20%)</option>
+                    <option value="其他" data-rate="0">其他 (自定义)</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label>抽佣比例</label>
+                <input type="number" id="tkCommissionRate" value="${defaultRate}" step="0.1" oninput="window._updateCommission()">
+                <span>%</span>
+            </div>
+            <div class="form-row">
+                <label>佣金金额</label>
+                <input type="number" id="tkPfInput" value="${estimatedFee.toFixed(2)}" step="0.01" readonly>
+            </div>
+            <div class="form-row">
+                <label>优惠券</label>
+                <input type="number" id="tkCouponInput" value="0" step="0.01">
+            </div>
+            <div style="text-align:right;margin-top:8px;font-size:14px;color:#E8788A;">
+                预估利润: ¥<span id="tkEstimateProfit">${(subtotal - cart.reduce((s,ci)=>{ let m=appData.menu.find(x=>x.id===ci.menuId); return s+(m?m.cost:0)*ci.qty; },0) - estimatedFee).toFixed(2)}</span>
+            </div>
+        </div>`;
+        if(cart.length) html += `<button class="btn btn-pink" style="width:100%;margin-top:8px;" onclick="window._checkoutTakeout()">💳 外卖结账</button>`;
+        document.getElementById('contentArea').innerHTML = html;
+        window._filterTkMenu();
+    }
+
+    window._updateCommission = function() {
+        let platformSelect = document.getElementById('tkPlatform');
+        let rateInput = document.getElementById('tkCommissionRate');
+        let pfInput = document.getElementById('tkPfInput');
+        let subtotal = currentTakeoutCart.reduce((s,i)=>s+i.price*i.qty,0);
+        if(platformSelect && rateInput && pfInput) {
+            if(platformSelect.value !== '其他') {
+                let rate = parseFloat(platformSelect.selectedOptions[0].dataset.rate);
+                rateInput.value = rate;
+            }
+            let rate = parseFloat(rateInput.value) || 0;
+            window._tkCommissionRate = rate;
+            let fee = subtotal * rate / 100;
+            pfInput.value = fee.toFixed(2);
+            let costTotal = currentTakeoutCart.reduce((s,ci)=>{ let m=appData.menu.find(x=>x.id===ci.menuId); return s+(m?m.cost:0)*ci.qty; },0);
+            document.getElementById('tkEstimateProfit').textContent = (subtotal - costTotal - fee).toFixed(2);
+        }
+    };
+
+    window._tkChangeQty = function(menuId, delta) {
+        let menu = appData.menu.find(m=>m.id===menuId); if(!menu) return;
+        let ci = currentTakeoutCart.find(i=>i.menuId===menuId);
+        if(!ci && delta>0) { ci = { menuId, name:menu.name, price:menu.price, emoji:menu.emoji, qty:0 }; currentTakeoutCart.push(ci); }
+        if(ci) { ci.qty += delta; if(ci.qty<=0) currentTakeoutCart = currentTakeoutCart.filter(i=>i.menuId!==menuId); }
+        renderTakeout();
+    };
+    window._checkoutTakeout = function() {
+        let cart = currentTakeoutCart; if(!cart.length) return showToast('购物车为空');
+        let subtotal = cart.reduce((s,i)=>s+i.price*i.qty,0);
+        let costTotal = cart.reduce((s, ci) => {
+            let menu = appData.menu.find(m => m.id === ci.menuId);
+            return s + (menu ? (menu.cost || 0) : 0) * ci.qty;
+        }, 0);
+        let pf = parseFloat(document.getElementById('tkPfInput')?.value) || 0;
+        let cp = parseFloat(document.getElementById('tkCouponInput')?.value) || 0;
+        showCheckoutModal('takeout', null, cart, subtotal, costTotal, pf, cp);
+    };
+    window._setTkCat = function(cat) {
+        tkCurrentCat = cat;
+        document.querySelectorAll('#tkCatTabs .cat-tab').forEach(t => t.classList.toggle('active', t.dataset.cat === cat));
+        window._filterTkMenu();
+    };
+    window._filterTkMenu = function() {
+        let q = (document.getElementById('tkSearch')?.value || '').toLowerCase();
+        document.querySelectorAll('#tkMenuList .menu-item').forEach(el => {
+            let cat = el.dataset.cat, search = el.dataset.search || '';
+            el.style.display = (tkCurrentCat==='all' || cat===tkCurrentCat) && (!q || search.toLowerCase().includes(q)) ? 'flex' : 'none';
+        });
+    };
+
+    // ========== 统计页 ==========
+    function renderStats() {
+        let today = new Date().toISOString().split('T')[0], monthKey = today.substring(0,7);
+        let dayTotal=0, dayProfit=0, dayOrders=0, monthProfit=0, totalProfit=0;
+        appData.orders.forEach(o => {
+            if(o.date===today) { dayTotal+=o.total; dayProfit+=o.profit; dayOrders++; }
+            if(o.date?.substring(0,7)===monthKey) monthProfit+=o.profit;
+            totalProfit += o.profit||0;
+        });
+        const todayRecord = appData.utilityRecords.find(r=>r.date===today);
+        let waterCost = todayRecord?.waterCost||0, elecCost = todayRecord?.elecCost||0, utilityTotal = waterCost+elecCost;
+        let netProfit = dayProfit - utilityTotal;
+        let html = `<div class="section-title">📊 统计</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="stat-card"><div>☀️</div><div class="stat-val">¥${dayTotal.toFixed(2)}</div><div>今日营业额</div></div>
+                <div class="stat-card"><div>💰</div><div class="stat-val">¥${dayProfit.toFixed(2)}</div><div>今日订单利润</div></div>
+                <div class="stat-card"><div>💧</div><div class="stat-val">¥${utilityTotal.toFixed(2)}</div><div>今日水电支出</div></div>
+                <div class="stat-card"><div>🏦</div><div class="stat-val" style="color:${netProfit>=0?'#E8788A':'#FF6B6B'}">¥${netProfit.toFixed(2)}</div><div>今日净利润</div></div>
+                <div class="stat-card"><div>📅</div><div class="stat-val">¥${monthProfit.toFixed(2)}</div><div>本月利润</div></div>
+                <div class="stat-card"><div>🏆</div><div class="stat-val">¥${totalProfit.toFixed(2)}</div><div>总利润</div></div>
+            </div>
+            <button class="btn btn-lavender" style="width:100%;margin-top:10px;" onclick="window._exportExcel()">📥 导出Excel</button>
+            <button class="btn btn-outline" style="width:100%;margin-top:6px;" onclick="window._exportData()">💾 备份数据</button>
+            <button class="btn btn-outline" style="width:100%;margin-top:6px;" onclick="window._importDataPrompt()">📥 恢复数据</button>
+            <div style="margin-top:15px;"><div class="section-title">🧾 最近订单</div><div style="max-height:300px;overflow-y:auto;">`;
+        let recentOrders = [...appData.orders].reverse().slice(0,50);
+        if(!recentOrders.length) html += '<div style="text-align:center;color:#aaa;">暂无订单</div>';
+        else recentOrders.forEach(o => {
+            let typeLabel = o.type==='dinein'?'🪑堂食':'🛵外卖';
+            html += `<div style="display:flex;justify-content:space-between;align-items:center;background:#FFFBFB;border-radius:10px;padding:8px 12px;margin-bottom:4px;border:1px solid #FFE8EC;">
+                <div style="font-size:12px;"><span style="font-weight:600;">${typeLabel} ${o.tableId||''}</span> <span style="color:#888;">${o.date} ${o.time}</span> <span style="color:#E8788A;">¥${(o.total||0).toFixed(2)}</span>
+                <div style="font-size:10px;">${o.items.map(i=>i.name+'x'+i.qty).join(', ')}</div></div>
+                <button class="btn btn-xs btn-danger" onclick="window._deleteOrder('${o.id}')">🗑删除</button>
+            </div>`;
+        });
+        html += `</div></div>`;
+        document.getElementById('contentArea').innerHTML = html;
+    }
+    window._deleteOrder = function(orderId) {
+        if(!confirm('确定删除？')) return;
+        let idx = appData.orders.findIndex(o=>o.id===orderId);
+        if(idx===-1) return showToast('订单不存在');
+        let order = appData.orders[idx];
+        order.items.forEach(item => {
+            let menu = appData.menu.find(m=>m.id===item.menuId);
+            if(menu) {
+                menu.soldToday = Math.max(0, (menu.soldToday||0) - item.qty);
+                menu.soldMonth = Math.max(0, (menu.soldMonth||0) - item.qty);
+            }
+        });
+        appData.orders.splice(idx,1); saveData(); renderContent(); showToast('✅ 已删除');
+    };
+    window._exportExcel = function() {
+        let csv = '\uFEFF订单ID\t类型\t日期\t时间\t小计\t抹零\t抽佣\t优惠券\t实收\t利润\t菜品详情\n';
+        appData.orders.forEach(o => {
+            let items = o.items.map(i => i.name + 'x' + i.qty).join('; ');
+            csv += `${o.id}\t${o.type==='dinein'?'堂食':'外卖'}\t${o.date}\t${o.time}\t${o.subtotal}\t${o.rounding||0}\t${o.platformFee||0}\t${o.coupon||0}\t${o.total}\t${o.profit}\t"${items}"\n`;
+        });
+        let blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+        let a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = '禾一食_报表_' + new Date().toISOString().split('T')[0] + '.csv';
+        a.click(); URL.revokeObjectURL(a.href); showToast('✅ 报表已下载');
+    };
+    window._exportData = function() {
+        let blob = new Blob([JSON.stringify(appData)], {type:'application/json'});
+        let a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = '禾一食_备份.json'; a.click();
+    };
+    window._importDataPrompt = function() {
+        let input = document.createElement('input'); input.type='file'; input.accept='.json';
+        input.onchange = e => {
+            let f = e.target.files[0]; if(!f) return;
+            let r = new FileReader();
+            r.onload = ev => {
+                try {
+                    let d = JSON.parse(ev.target.result);
+                    if(d.menu && d.orders) { appData = { ...appData, ...d }; saveData(); renderContent(); showToast('✅ 恢复成功'); }
+                    else showToast('格式错误');
+                } catch { showToast('解析失败'); }
+            };
+            r.readAsText(f);
+        };
+        input.click();
+    };
+
+    // ========== 设置页 ==========
+    function renderSettings() {
+        let html = `<div class="section-title">⚙️ 设置</div>
+            <input id="setStoreName" value="${appData.settings.storeName}" placeholder="店名" style="width:100%;padding:10px;border-radius:15px;border:2px solid #FFB5C2;margin-bottom:6px;">
+            <input id="setStoreAddr" value="${appData.settings.storeAddress}" placeholder="地址" style="width:100%;padding:10px;border-radius:15px;border:2px solid #FFB5C2;margin-bottom:6px;">
+            <button class="btn btn-pink btn-sm" onclick="window._saveSettings()">💾 保存店铺</button>
+            <hr><div class="section-title">💳 收款码</div>
+            <div style="margin-bottom:10px;">
+                <label>💚 微信收款码</label>
+                <input type="file" accept="image/*" id="wechatQRInput" onchange="window._uploadQR('wechat')" style="margin-bottom:4px;">
+                ${appData.settings.wechatQR?`<img src="${appData.settings.wechatQR}" class="qr-img" style="width:100px;height:100px;">`:'<span style="color:#ccc;">未上传</span>'}
+            </div>
+            <div style="margin-bottom:10px;">
+                <label>💙 支付宝收款码</label>
+                <input type="file" accept="image/*" id="alipayQRInput" onchange="window._uploadQR('alipay')" style="margin-bottom:4px;">
+                ${appData.settings.alipayQR?`<img src="${appData.settings.alipayQR}" class="qr-img" style="width:100px;height:100px;">`:'<span style="color:#ccc;">未上传</span>'}
+            </div>
+            <hr><div class="section-title">🔌 水电管理</div>
+            <div style="background:#FFFBFB;border-radius:12px;padding:10px;border:2px solid #FFE8EC;margin-bottom:10px;">
+                <label>起始水表 (吨)</label><input type="number" id="waterStart" value="${appData.utilitySettings.waterStart}" step="0.1">
+                <label>起始电表 (度)</label><input type="number" id="elecStart" value="${appData.utilitySettings.elecStart}" step="0.1">
+                <label>水费单价 (元/吨)</label><input type="number" id="waterPrice" value="${appData.utilitySettings.waterPrice}" step="0.01">
+                <label>电费单价 (元/度)</label><input type="number" id="elecPrice" value="${appData.utilitySettings.elecPrice}" step="0.01">
+                <button class="btn btn-mint btn-sm" onclick="window._saveUtilitySettings()">💾 保存水电设置</button>
+            </div>
+            <button class="btn btn-blue" style="width:100%;" onclick="window._recordUtility()">📝 记录今日水电读数</button>
+            <hr><div class="section-title">📝 菜品管理</div><button class="btn btn-mint btn-sm" onclick="window._addMenuItem()">➕ 新增菜品</button><div style="margin-top:8px;">`;
+        appData.menu.forEach(m => {
+            html += `<div style="background:#FFFBFB;border-radius:10px;padding:8px;margin-bottom:4px;border:1px solid #FFE8EC;">
+                <div style="display:flex;justify-content:space-between;">
+                    <span>${m.emoji||''} ${m.name} <small>[${m.category}] ¥${m.price} 成本¥${(m.cost||0).toFixed(2)}</small></span>
+                    <div>
+                        <button class="btn btn-xs btn-outline" onclick="window._editMenuItem('${m.id}')">✏️</button>
+                        <button class="btn btn-xs btn-danger" onclick="window._delMenuItem('${m.id}')">🗑</button>
+                    </div>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        document.getElementById('contentArea').innerHTML = html;
+    }
+    window._saveSettings = function() { appData.settings.storeName = document.getElementById('setStoreName')?.value||'禾一食'; appData.settings.storeAddress = document.getElementById('setStoreAddr')?.value||''; saveData(); showToast('✅ 已保存'); };
+    window._uploadQR = function(type) {
+        let input = document.getElementById(type==='wechat'?'wechatQRInput':'alipayQRInput');
+        let file = input.files[0]; if(!file) return;
+        let reader = new FileReader();
+        reader.onload = function(e) {
+            if(type==='wechat') appData.settings.wechatQR = e.target.result;
+            else appData.settings.alipayQR = e.target.result;
+            saveData(); renderSettings(); showToast('✅ 收款码已上传');
+        };
+        reader.readAsDataURL(file);
+    };
+    window._addMenuItem = function() { showMenuItemModal(null); };
+    window._editMenuItem = function(id) { let m = appData.menu.find(m=>m.id===id); if(m) showMenuItemModal(m); };
+    window._delMenuItem = function(id) { if(!confirm('删除菜品?')) return; appData.menu = appData.menu.filter(m=>m.id!==id); saveData(); renderSettings(); };
+    function showMenuItemModal(existing) {
+        let isEdit = !!existing;
+        let d = existing || { id:generateId(), name:'', category:'热食', price:0, cost:0, emoji:'🍽️' };
+        let html = `<div class="modal"><span onclick="window._closeModal()" style="float:right;">✕</span><h3>${isEdit?'编辑':'新增'}菜品</h3>
+            <div class="form-row"><label>名称</label><input id="menuName" value="${d.name||''}"></div>
+            <div class="form-row"><label>图标</label><input id="menuEmoji" value="${d.emoji||'🍽️'}"></div>
+            <div class="form-row"><label>类目</label><select id="menuCat">${['热食','凉菜','饮品','主食','小吃'].map(c=>`<option ${d.category===c?'selected':''}>${c}</option>`).join('')}</select></div>
+            <div class="form-row"><label>售价</label><input type="number" id="menuPrice" value="${d.price||0}" step="0.01"></div>
+            <div class="form-row"><label>成本</label><input type="number" id="menuCost" value="${d.cost||0}" step="0.001"></div>
+            <button class="btn btn-pink" style="width:100%;" onclick="window._saveMenuItem('${d.id}','${isEdit}')">💾保存</button></div>`;
+        document.getElementById('modalOverlay').innerHTML = html;
+        document.getElementById('modalOverlay').style.display = 'flex';
+    }
+    window._saveMenuItem = function(id, isEdit) {
+        let name = document.getElementById('menuName')?.value.trim(); if(!name) return showToast('名称必填');
+        let obj = {
+            id, name,
+            emoji: document.getElementById('menuEmoji')?.value || '🍽️',
+            category: document.getElementById('menuCat')?.value || '热食',
+            price: parseFloat(document.getElementById('menuPrice')?.value) || 0,
+            cost: parseFloat(document.getElementById('menuCost')?.value) || 0,
+            soldToday:0, soldMonth:0, dayDate:'', monthKey:''
+        };
+        if(isEdit === 'true') {
+            let idx = appData.menu.findIndex(m=>m.id===id);
+            if(idx>=0) { obj.soldToday = appData.menu[idx].soldToday; obj.soldMonth = appData.menu[idx].soldMonth; appData.menu[idx] = obj; }
+        } else { appData.menu.push(obj); }
+        saveData(); document.getElementById('modalOverlay').style.display = 'none'; renderSettings();
+    };
+    // 水电
+    window._saveUtilitySettings = function() {
+        appData.utilitySettings.waterStart = parseFloat(document.getElementById('waterStart')?.value)||0;
+        appData.utilitySettings.elecStart = parseFloat(document.getElementById('elecStart')?.value)||0;
+        appData.utilitySettings.waterPrice = parseFloat(document.getElementById('waterPrice')?.value)||5;
+        appData.utilitySettings.elecPrice = parseFloat(document.getElementById('elecPrice')?.value)||1.2;
+        saveData(); showToast('✅ 水电设置已保存');
+    };
+    window._recordUtility = function() {
+        const lastRecord = appData.utilityRecords.length ? appData.utilityRecords[appData.utilityRecords.length-1] : null;
+        const lastWater = lastRecord ? lastRecord.waterReading : appData.utilitySettings.waterStart;
+        const lastElec = lastRecord ? lastRecord.elecReading : appData.utilitySettings.elecStart;
+        let html = `<div class="modal"><span onclick="window._closeModal()" style="float:right;">✕</span><h3>📝 记录今日水电读数</h3>
+            <div class="form-row"><label>日期</label><input id="utilDate" type="date" value="${new Date().toISOString().split('T')[0]}"></div>
+            <div class="form-row"><label>水表 (上次:${lastWater}吨)</label><input type="number" id="utilWater" step="0.1"></div>
+            <div class="form-row"><label>电表 (上次:${lastElec}度)</label><input type="number" id="utilElec" step="0.1"></div>
+            <button class="btn btn-pink" style="width:100%;" onclick="window._saveUtilityRecord()">💾 保存</button></div>`;
+        document.getElementById('modalOverlay').innerHTML = html;
+        document.getElementById('modalOverlay').style.display = 'flex';
+    };
+    window._saveUtilityRecord = function() {
+        const date = document.getElementById('utilDate')?.value;
+        const waterReading = parseFloat(document.getElementById('utilWater')?.value);
+        const elecReading = parseFloat(document.getElementById('utilElec')?.value);
+        if(!date || isNaN(waterReading) || isNaN(elecReading)) return showToast('请填写完整');
+        const lastRecord = appData.utilityRecords.length ? appData.utilityRecords[appData.utilityRecords.length-1] : null;
+        const lastWater = lastRecord ? lastRecord.waterReading : appData.utilitySettings.waterStart;
+        const lastElec = lastRecord ? lastRecord.elecReading : appData.utilitySettings.elecStart;
+        const record = { id: generateId(), date, waterReading, elecReading, waterUsage: Math.max(0,waterReading-lastWater), elecUsage: Math.max(0,elecReading-lastElec), waterCost: Math.max(0,waterReading-lastWater)*appData.utilitySettings.waterPrice, elecCost: Math.max(0,elecReading-lastElec)*appData.utilitySettings.elecPrice };
+        const existIdx = appData.utilityRecords.findIndex(r=>r.date===date);
+        if(existIdx>=0) appData.utilityRecords[existIdx] = record;
+        else appData.utilityRecords.push(record);
+        appData.utilityRecords.sort((a,b)=>a.date.localeCompare(b.date));
+        saveData(); document.getElementById('modalOverlay').style.display='none'; renderSettings(); showToast('✅ 水电记录已保存');
+    };
+
+    // ========== 蓝牙打印（适配外卖云打印机 MT2P58-ZE） ==========
+    window._bluetoothPrint = async function(type, tableId) {
+        const d = window._checkoutData; if(!d) return;
+        window.updateTotal();
+        const order = {
+            type, tableId: type==='dinein'?tableId:null,
+            items: [...d.cart], subtotal: d.subtotal,
+            rounding: d.rounding||0, total: d.final||d.subtotal,
+            platformFee: d.platformFee||0, coupon: d.coupon||0, profit: d.profit||0,
+            date: new Date().toISOString().split('T')[0],
+            time: new Date().toTimeString().split(' ')[0].substring(0,8)
+        };
+        if (!navigator.bluetooth) {
+            showToast('⚠️ 蓝牙打印需用 Bluefy 或 Chrome 浏览器打开');
+            return;
+        }
+        try {
+            showToast('🔍 正在搜索外卖云打印机 MT2P58-ZE ...');
+            const device = await navigator.bluetooth.requestDevice({
+                filters: [{ name: 'MT2P58-ZE' }, { namePrefix: 'MT' }, { namePrefix: 'Printer' }],
+                optionalServices: ['00001101-0000-1000-8000-00805f9b34fb']
+            });
+            showToast('📡 已连接：' + device.name + '，正在打印...');
+            const server = await device.gatt.connect();
+            const service = await server.getPrimaryService('00001101-0000-1000-8000-00805f9b34fb');
+            const characteristic = await service.getCharacteristic('00001101-0000-1000-8000-00805f9b34fb');
+            const printData = buildReceiptText(order);
+            const encoder = new TextEncoder();
+            const data = encoder.encode(printData);
+            const chunkSize = 512;
+            for (let i = 0; i < data.length; i += chunkSize) {
+                const chunk = data.slice(i, i + chunkSize);
+                if (characteristic.properties.writeWithoutResponse) {
+                    await characteristic.writeValueWithoutResponse(chunk);
+                } else {
+                    await characteristic.writeValue(chunk);
+                }
+            }
+            showToast('✅ 打印指令已发送');
+        } catch (error) {
+            showToast('❌ 打印失败：' + (error.message || '未知错误'));
+        }
+    };
+
+    function buildReceiptText(order) {
+        let text = '\x1B\x40\x1B\x61\x01\x1B\x21\x30';
+        text += appData.settings.storeName + '\n';
+        text += appData.settings.storeAddress + '\n';
+        text += '日期：' + order.date + ' ' + order.time + '\n';
+        if(order.type === 'dinein') text += '桌号：' + order.tableId + '\n';
+        else text += '【外卖订单】\n';
+        text += '--------------------------------\n\x1B\x61\x00';
+        order.items.forEach(i => {
+            text += i.emoji + ' ' + i.name + ' x' + i.qty + '    ¥' + (i.price*i.qty).toFixed(2) + '\n';
+        });
+        text += '--------------------------------\n';
+        text += '小计：¥' + order.subtotal.toFixed(2) + '\n';
+        if(order.platformFee > 0) text += '平台抽佣：-¥' + order.platformFee.toFixed(2) + '\n';
+        if(order.coupon > 0) text += '优惠券：-¥' + order.coupon.toFixed(2) + '\n';
+        if(order.rounding > 0) text += '抹零：-¥' + order.rounding.toFixed(2) + '\n';
+        text += '实收：¥' + order.total.toFixed(2) + '\n';
+        text += '利润约：¥' + order.profit.toFixed(2) + '\n';
+        text += '\x1B\x61\x01谢谢惠顾！\n禾一食·欢迎再次光临\n\x1B\x64\x02\x1B\x69';
+        return text;
+    }
+
+    document.getElementById('bottomNav').addEventListener('click', function(e) {
+        let item = e.target.closest('.nav-item'); if(!item) return;
+        currentPage = item.dataset.page;
+        if(currentPage !== 'tables') { currentTableId = null; currentCart = []; }
+        if(currentPage !== 'takeout') currentTakeoutCart = [];
+        renderContent();
+    });
+    document.getElementById('modalOverlay').addEventListener('click', function(e) { if(e.target === this) this.style.display = 'none'; });
+
+    loadData(); renderContent();
+    setInterval(saveData, 5000);
+
+    // Service Worker 注册
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+            let swCode = `const CACHE_NAME='hyishi-v1';const urlsToCache=['./'];self.addEventListener('install',function(e){e.waitUntil(caches.open(CACHE_NAME).then(function(c){return c.addAll(urlsToCache);}));});self.addEventListener('fetch',function(e){e.respondWith(caches.match(e.request).then(function(r){return r||fetch(e.request);}));});`;
+            let blob = new Blob([swCode], {type: 'application/javascript'});
+            let swUrl = URL.createObjectURL(blob);
+            navigator.serviceWorker.register(swUrl).catch(function() {});
+        });
+    }
+})();
+</script>
+</body>
+</html>
